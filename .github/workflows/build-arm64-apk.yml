@@ -1,0 +1,38 @@
+name: Build arm64 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android host project and apply audio setup
+        run: |
+          flutter create --org com.gumah --project-name quran_app --platforms=android .
+          cp android_overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          mkdir -p android/app/src/main/kotlin/com/gumah/quran_app
+          cp android_overrides/MainActivity.kt android/app/src/main/kotlin/com/gumah/quran_app/MainActivity.kt
+
+      - run: flutter pub get
+
+      - run: flutter build apk --release --target-platform android-arm64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quran-arm64-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
